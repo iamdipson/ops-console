@@ -24,12 +24,12 @@ export default function PostingTable({ rows, filter }: { rows: Posting[]; filter
           {virtual.getVirtualItems().map(item => {
             const row = filtered[item.index];
             return <div role="row" aria-rowindex={item.index + 2} data-testid="posting-row" key={item.key}
-              className="table-grid posting-row"
+              className={'table-grid posting-row ' + (row.status === 'pending' ? 'pending' : '')}
               style={{ height: item.size, transform: `translateY(${item.start}px)` }}>
               <span role="cell" className="mono" title={row.id}>{row.id.slice(0, 12)}</span>
               <span role="cell" className="mono" title={row.source}>{row.source}</span><span role="cell" className="mono" title={row.destination}>{row.destination}</span>
               <span role="cell" className="amount">{money(row.amount)}</span><span role="cell" className="mono">{clock(row.createdAt)}</span>
-              <span role="cell"><span className={'status ' + row.status}>Committed</span></span>
+              <span role="cell"><span className={'status ' + row.status}>{row.status === 'pending' ? 'Pending' : 'Committed'}</span></span>
             </div>;
           })}
         </div>}

@@ -7,7 +7,7 @@ export interface PostingInput {
 export interface Posting extends PostingInput {
   id: string;
   createdAt: string;
-  status: 'committed';
+  status: 'pending' | 'committed';
 }
 export type CommittedPosting = Posting & { status: 'committed' };
 export type StreamStatus = 'connecting' | 'live' | 'reconnecting';
