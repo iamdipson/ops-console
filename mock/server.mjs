@@ -12,6 +12,20 @@ const rows = Array.from({ length: count }, (_, i) => ({
 }));
 const event = (res, name, data) => res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 const broadcast = row => { for (const client of clients) event(client, 'posting', row); };
+const send = (res, code, body) => {
+  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+};
+const readBody = async req => {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk.toString();
+    if (raw.length > 16384) throw new Error('Request body too large');
+  }
+  return JSON.parse(raw);
+};
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const byKey = new Map(rows.map(row => [row.idempotencyKey, row]));
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (req.method === 'GET' && path === '/api/postings/stream') {
@@ -20,6 +34,32 @@ const server = createServer(async (req, res) => {
     event(res, 'snapshot', rows);
     res.on('close', () => clients.delete(res));
     return;
+  }
+  if (req.method === 'POST' && path === '/api/postings') {
+    let input;
+    try { input = await readBody(req); } catch { return send(res, 400, { code: 'INVALID_JSON', message: 'Invalid request body' }); }
+    const key = req.headers['idempotency-key'];
+    if (!input || typeof input.source !== 'string' || typeof input.destination !== 'string' ||
+      !input.source.trim() || !input.destination.trim() || input.source.trim() === input.destination.trim() ||
+      !Number.isSafeInteger(input.amount) || input.amount <= 0 ||
+      typeof key !== 'string' || !/^[A-Za-z0-9._:-]{1,100}$/.test(key)) {
+      return send(res, 400, { code: 'INVALID_POSTING', message: 'Invalid posting' });
+    }
+    input.source = input.source.trim();
+    input.destination = input.destination.trim();
+    await delay(400);
+    if (process.env.MOCK_TEST_MODE === '1' && key === 'test-500') return send(res, 500, { code: 'SERVER_ERROR', message: 'Posting rejected by server' });
+    const existing = byKey.get(key);
+    if (existing) {
+      if (existing.source === input.source && existing.destination === input.destination && existing.amount === input.amount) return send(res, 200, existing);
+      return send(res, 409, { code: 'DUPLICATE_KEY', message: 'Idempotency key conflict' });
+    }
+    const row = { id: randomUUID(), idempotencyKey: key, source: input.source, destination: input.destination, amount: input.amount, createdAt: new Date().toISOString(), status: 'committed' };
+    byKey.set(key, row);
+    rows.unshift(row);
+    if (rows.length > Math.max(count, 10000)) rows.pop();
+    broadcast(row);
+    return send(res, 201, row);
   }
   res.writeHead(404).end();
 });

@@ -13,3 +13,13 @@ Example posting (amount in USD cents)
 ```
 
 After an error or 25 seconds of silence the client reconnects with exponential backoff from 1 to 15 seconds. Each new connection must send a fresh snapshot.
+
+## Submit a posting
+
+Send POST /api/postings with Content-Type application/json and an Idempotency-Key header (1–100 letters, digits, dots, underscores, colons or hyphens).
+
+```json
+{"source":"acct-1000","destination":"acct-1001","amount":250}
+```
+
+Use distinct, nonempty accounts and a positive safe integer amount in cents. The mock trims account names. A new posting returns 201 with the committed row and emits one posting event. Retrying the same key and payload returns 200 with the original row. Changing the payload returns 409. Invalid requests return 400. The mock keeps keys in memory until restart.
