@@ -1,4 +1,6 @@
-import { useReducer, useState } from 'react';
+import PostingForm from '../components/PostingForm';
+import Toast, { type Notice } from '../components/Toast';
+import { useCallback, useReducer, useState } from 'react';
 import PostingTable from '../components/PostingTable';
 import EventStream from '../ledger/EventStream';
 import { reducer } from '../ledger/reducer';
@@ -8,6 +10,10 @@ export default function Postings() {
   const [rows, dispatch] = useReducer(reducer, []);
   const [stream, setStream] = useState<StreamStatus>('connecting');
   const [filter, setFilter] = useState('');
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const notify = (message: string, error: boolean) => setNotice({ message, error });
+  const dismiss = useCallback(() => setNotice(null), []);
+
   return <>
     <EventStream dispatch={dispatch} onStatus={setStream}/>
     <div className="page-title">
@@ -17,15 +23,19 @@ export default function Postings() {
         {stream === 'live' ? 'Stream live' : stream === 'connecting' ? 'Connecting' : 'Reconnecting'}
       </div>
     </div>
-    <section className="panel">
-      <div className="panel-head">
-        <div><h2>Transaction history</h2><p>Latest postings first</p></div>
-        <label className="filter">Filter by account
-          <input type="search" placeholder="Search account ID" value={filter}
-            onChange={event => setFilter(event.target.value)}/>
-        </label>
-      </div>
-      <PostingTable rows={rows} filter={filter}/>
-    </section>
+    <div className="posting-layout">
+      <section className="panel">
+        <div className="panel-head">
+          <div><h2>Transaction history</h2><p>Latest postings first</p></div>
+          <label className="filter">Filter by account
+            <input type="search" placeholder="Search account ID" value={filter}
+              onChange={event => setFilter(event.target.value)}/>
+          </label>
+        </div>
+        <PostingTable rows={rows} filter={filter}/>
+      </section>
+      <PostingForm dispatch={dispatch} notify={notify}/>
+    </div>
+    <Toast notice={notice} dismiss={dismiss}/>
   </>;
 }
