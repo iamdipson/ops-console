@@ -8,14 +8,17 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --host 127.0.0.1",
-    "mock": "node mock/server.mjs"
+    "mock": "node mock/server.mjs",
+    "test": "playwright test",
+    "test:unit": "node --test tests/reducer.test.mjs"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "3.13.23",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@tanstack/react-virtual": "3.13.23"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "typescript": "5.9.3",
