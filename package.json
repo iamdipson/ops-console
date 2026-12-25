@@ -11,7 +11,8 @@
     "mock": "node mock/server.mjs",
     "test": "playwright test",
     "test:unit": "node --test tests/reducer.test.mjs",
-    "test:api": "node --test tests/mock.test.mjs"
+    "test:api": "node --test tests/mock.test.mjs",
+    "verify": "npm run build && npm run test:unit && npm run test:api && npm test"
   },
   "dependencies": {
     "@tanstack/react-virtual": "3.13.23",
