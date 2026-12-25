@@ -1,4 +1,4 @@
-import type { CommittedPosting, PostingInput } from './types';
+import type { CommittedPosting, DeadLetter, PostingInput } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -17,3 +17,7 @@ export function errorMessage(error: unknown) {
   if (error instanceof ApiError && error.status === 409) return 'This idempotency key was already used for a different posting.';
   return error instanceof Error ? error.message : 'The request failed. Please try again.';
 }
+export const getDeadLetters = (signal?: AbortSignal) => request<DeadLetter[]>('/dead-letters', { signal });
+export const resubmitDeadLetter = (id: string) => request<{ id: string; status: 'resubmitted' }>(
+  '/dead-letters/' + encodeURIComponent(id) + '/resubmit', { method: 'POST' }
+);

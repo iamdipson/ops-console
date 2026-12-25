@@ -23,3 +23,10 @@ Send POST /api/postings with Content-Type application/json and an Idempotency-Ke
 ```
 
 Use distinct, nonempty accounts and a positive safe integer amount in cents. The mock trims account names. A new posting returns 201 with the committed row and emits one posting event. Retrying the same key and payload returns 200 with the original row. Changing the payload returns 409. Invalid requests return 400. The mock keeps keys in memory until restart.
+
+## Dead-letter messages
+
+- `GET /api/dead-letters`: array of messages with `id`, `postingId`, `reason`, `attempts`, and `failedAt` (ISO timestamp).
+- `POST /api/dead-letters/{id}/resubmit`: requeue that message and return `{"id":"dlq-100","status":"resubmitted"}`. A repeated resubmit of an already accepted message must be safe.
+
+Resubmitting a message must not transfer money again. In production the backend should enforce operator authorization, durable retry and audit logging. The in-memory mock demonstrates the interface only.

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import ErrorBoundary from './components/ErrorBoundary';
 import { useHashRoute } from './routes';
 const Postings = lazy(() => import('./pages/Postings'));
 const DeadLetters = lazy(() => import('./pages/DeadLetters'));
@@ -16,7 +17,7 @@ export default function App() {
     </aside>
     <main className="workspace">
       <header className="topbar"><span>Operations <span className="slash">/</span> {route === '/' ? 'Postings' : 'Dead letters'}</span><span className="environment">LOCAL ENVIRONMENT</span></header>
-      <div className="content"><Suspense fallback={<p role="status">Loading workspace…</p>}>{route === '/' ? <Postings /> : <DeadLetters />}</Suspense></div>
+      <div className="content"><ErrorBoundary key={route} name="Workspace"><Suspense fallback={<p role="status">Loading workspace…</p>}>{route === '/' ? <Postings /> : <DeadLetters />}</Suspense></ErrorBoundary></div>
     </main>
   </div>;
 }

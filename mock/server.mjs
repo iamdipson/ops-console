@@ -10,6 +10,12 @@ const rows = Array.from({ length: count }, (_, i) => ({
   destination: `acct-${1000 + (i + 1) % 12}`, amount: 250 + (i * 197) % 82500,
   createdAt: new Date(Date.now() - i * 37000).toISOString(), status: 'committed'
 }));
+const deadLetters = Array.from({ length: Math.min(rows.length, 3) }, (_, i) => ({
+  id: `dlq-${100 + i}`, postingId: rows[i].id,
+  reason: ['Consumer timeout', 'Temporary broker failure', 'Receipt write failed'][i],
+  attempts: 4, failedAt: new Date(Date.now() - (i + 1) * 60000).toISOString()
+}));
+const resubmitted = new Set();
 const event = (res, name, data) => res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 const broadcast = row => { for (const client of clients) event(client, 'posting', row); };
 const send = (res, code, body) => {
@@ -60,6 +66,17 @@ const server = createServer(async (req, res) => {
     if (rows.length > Math.max(count, 10000)) rows.pop();
     broadcast(row);
     return send(res, 201, row);
+  }
+  if (req.method === 'GET' && path === '/api/dead-letters') return send(res, 200, deadLetters);
+  const retry = path.match(/^\/api\/dead-letters\/([^/]+)\/resubmit$/);
+  if (req.method === 'POST' && retry) {
+    const id = retry[1];
+    if (resubmitted.has(id)) return send(res, 200, { id, status: 'resubmitted' });
+    const index = deadLetters.findIndex(row => row.id === id);
+    if (index === -1) return send(res, 404, { code: 'NOT_FOUND', message: 'Message no longer exists' });
+    deadLetters.splice(index, 1);
+    resubmitted.add(id);
+    return send(res, 200, { id, status: 'resubmitted' });
   }
   res.writeHead(404).end();
 });

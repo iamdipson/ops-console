@@ -1,3 +1,4 @@
+import ErrorBoundary from '../components/ErrorBoundary';
 import PostingForm from '../components/PostingForm';
 import Toast, { type Notice } from '../components/Toast';
 import { useCallback, useReducer, useState } from 'react';
@@ -15,7 +16,7 @@ export default function Postings() {
   const dismiss = useCallback(() => setNotice(null), []);
 
   return <>
-    <EventStream dispatch={dispatch} onStatus={setStream}/>
+    <ErrorBoundary name="Event stream"><EventStream dispatch={dispatch} onStatus={setStream}/></ErrorBoundary>
     <div className="page-title">
       <div><h1>Postings</h1><p>Monitor ledger transactions as they commit.</p></div>
       <div role="status" className={'connection ' + stream}>
@@ -24,7 +25,7 @@ export default function Postings() {
       </div>
     </div>
     <div className="posting-layout">
-      <section className="panel">
+      <ErrorBoundary name="Posting history"><section className="panel">
         <div className="panel-head">
           <div><h2>Transaction history</h2><p>Latest postings first</p></div>
           <label className="filter">Filter by account
@@ -33,8 +34,8 @@ export default function Postings() {
           </label>
         </div>
         <PostingTable rows={rows} filter={filter}/>
-      </section>
-      <PostingForm dispatch={dispatch} notify={notify}/>
+      </section></ErrorBoundary>
+      <ErrorBoundary name="Posting form"><PostingForm dispatch={dispatch} notify={notify}/></ErrorBoundary>
     </div>
     <Toast notice={notice} dismiss={dismiss}/>
   </>;
